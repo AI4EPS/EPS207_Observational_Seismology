@@ -46,4 +46,6 @@ Homework 40%, project 60%.
 | [`eps207/`](../eps207) | The minimal implementations, one short file for each topic, and `research.py`, which runs the research codes for any region |
 | [`examples/`](../examples) | Each minimal implementation tested on a case with a known answer |
 
+Slides follow [these rules](SLIDE_STYLE.md).
+
 To run a notebook, open it on Colab with the button at its top. Weeks 3, 4 and 7 need a GPU: choose *Runtime, Change runtime type, T4 GPU*.
