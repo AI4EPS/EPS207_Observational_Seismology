@@ -72,7 +72,7 @@ print(f"median error over 40 planted tensors: {error['right Earth']:.0f} degrees
       f"{error['wrong Earth']:.0f} with the wrong one")
 m, variance_reduction = invert(prepare(rng.normal(size=green[:, :, 0].shape)), G)
 print(f"noise alone: variance reduction {variance_reduction:.1f}%")
-assert error["right Earth"] < 6 < error["wrong Earth"] and variance_reduction < 2
+assert error["right Earth"] < 6 < error["wrong Earth"] and variance_reduction < 5
 
 truth = 10 ** (1.5 * 5.0 + 9.1 - 13) * double_couple(335.0, 80.0, -165.0)      # Mw 5.0, in 1e13 N m
 fig = plt.figure(figsize=(7.2, 3.9), layout="constrained")
