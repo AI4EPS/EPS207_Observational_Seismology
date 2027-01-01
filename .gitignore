@@ -30,3 +30,7 @@ Trash/
 docs/notebooks/layers/
 docs/notebooks/my_*.csv
 docs/notebooks/data/
+
+# written by the algorithm examples
+examples/data/
+examples/figures/
