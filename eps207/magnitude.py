@@ -11,11 +11,11 @@ def least_squares(G, d):
     return m, variance * GtG_inv
 
 
-def b_value(magnitude, mc, bin_width=0.0):
+def b_value(magnitude, mc, bin_width):
     """b-value of the magnitudes at or above mc (Aki, 1965) and its standard error (Shi & Bolt, 1982).
 
-    Magnitudes reported in bins of bin_width, such as 0.1, follow a geometric law, not an exponential one
-    (Tinti & Mulargia, 1987).
+    Magnitudes reported in bins of bin_width, usually 0.1, follow a geometric law, not an exponential one
+    (Tinti & Mulargia, 1987). Use 0 for magnitudes that are not rounded.
     """
     above = magnitude[magnitude >= mc - bin_width / 2] - mc
     mean = above.mean()

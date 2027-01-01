@@ -31,10 +31,11 @@ def location_errors(picks, huber_sigma=SIGMA):
 
 
 clean, coverage = location_errors(picks)
-huber, _ = location_errors(outliers)
+huber, coverage_bad = location_errors(outliers)
 plain, _ = location_errors(outliers, huber_sigma=1e3)      # so wide that every pick has weight 1
 print(f"median error: {1e3 * np.median(clean):.0f} m; the 95% ellipsoid holds the truth {coverage:.0%} of the time")
 print(f"with 10% bad picks: {1e3 * np.median(huber):.0f} m with the Huber weights, {1e3 * np.median(plain):.0f} m without")
+print(f"the ellipsoid, which knows nothing of bad picks, then holds the truth only {coverage_bad:.0%} of the time")
 assert 0.90 < coverage < 0.99
 assert np.median(huber) < 1.5 * np.median(clean) < np.median(plain)
 

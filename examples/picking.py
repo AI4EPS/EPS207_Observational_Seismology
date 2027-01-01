@@ -26,6 +26,8 @@ label = {"P": arrays["p_index"], "S": arrays["s_index"]}      # (windows, 4), -1
 complete = windows.s_labelled | (windows.kind == "noise")
 train_set = np.flatnonzero((windows.set == "train") & complete)
 test_set = np.flatnonzero((windows.set == "test") & complete)
+print(f"{len(train_set)} training and {len(test_set)} test windows; "
+      f"{((windows.set == 'test') & ~complete).sum()} test windows left out, their S unlabelled")
 waveform = torch.tensor(arrays["waveform"].astype(np.float32))      # (windows, 3, 3000)
 target = torch.stack([make_target(p[p >= 0], s[s >= 0], waveform.shape[-1]) for p, s in zip(label["P"], label["S"])])
 

@@ -7,10 +7,13 @@ def travel_time(slowness, source, receiver, spacing, n_sample=100):
     """Integral of slowness along straight rays, (N,).
 
     slowness (ny, nx) in s/km at the nodes of a grid that starts at (0, 0); source and receiver (N, 2) as (x, y) in km.
+    All are float32, as PyTorch makes them.
     """
     u = (torch.arange(n_sample) + 0.5) / n_sample
     ray = source[:, None] + u[:, None] * (receiver - source)[:, None]      # (N, n_sample, 2)
     size = spacing * (torch.tensor(slowness.shape[::-1]) - 1)
+    ends = torch.cat([source, receiver])
+    assert (ends >= 0).all() and (ends <= size).all(), "every source and receiver must be inside the grid"
     on_ray = F.grid_sample(slowness[None, None], (2 * ray / size - 1)[None], align_corners=True)      # bilinear
     return on_ray[0, 0].mean(dim=1) * torch.linalg.norm(receiver - source, dim=1)
 

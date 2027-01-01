@@ -6,6 +6,7 @@ from eps207.tomography import invert, travel_time
 
 torch.manual_seed(0)
 SPACING, V0, SIGMA = 2.0, 3.0, 0.05      # km, km/s, s
+SMOOTHING = 300.0      # the residual is then near the data error: 100 fits the noise (42 ms), 1000 misses the data (60 ms)
 SHAPE = (31, 46)      # nodes north and east: 60 km by 90 km
 n_source, n_station = 60, 25
 
@@ -20,7 +21,7 @@ source_ray, station_ray = source.repeat_interleave(n_station, 0), station.repeat
 def observe_and_invert(velocity_true):
     """Velocity map recovered from noisy travel times through velocity_true, and the residuals."""
     t_obs = travel_time(1 / velocity_true, source_ray, station_ray, SPACING) + SIGMA * torch.randn(len(source_ray))
-    velocity = invert(t_obs, source_ray, station_ray, SHAPE, SPACING, V0, SIGMA, smoothing=100.0)
+    velocity = invert(t_obs, source_ray, station_ray, SHAPE, SPACING, V0, SIGMA, SMOOTHING)
     return velocity, t_obs - travel_time(1 / velocity, source_ray, station_ray, SPACING)
 
 

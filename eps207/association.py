@@ -6,9 +6,13 @@ pick's station, so updating the mean is locating the earthquake. One more, unifo
 import numpy as np
 import pandas as pd
 
-from eps207.location import damped_step, linearize, pick_arrays
+from eps207.location import gauss_newton_step, linearize, pick_arrays
 
-TINY = 1e-10      # keeps an event that has lost all its picks finite
+
+def linearize_events(m, t_obs, station, velocity):
+    """Residual r (N, K) of every pick for every event, and its derivatives G (N, K, 4)."""
+    r, G = zip(*[linearize(m_k, t_obs, station, velocity) for m_k in m])
+    return np.stack(r, axis=1), np.stack(G, axis=1)
 
 
 def expectation(r, sigma, fraction, duration):
@@ -20,10 +24,10 @@ def expectation(r, sigma, fraction, duration):
 
 
 def maximization(m, r, G, gamma, sigma_min, damping):
-    """M-step: relocate each event, with its picks weighted by gamma, and update its residual spread and its share."""
-    gamma = gamma + TINY
+    """M-step: move each event one Gauss-Newton step (not all the way), with its picks weighted by gamma, and update
+    its residual spread and its share of the picks."""
     gamma_event = gamma[:, :-1]
-    m = m + np.array([damped_step(G[:, k], r[:, k], gamma_event[:, k], damping) for k in range(len(m))])
+    m = m + np.array([gauss_newton_step(G[:, k], r[:, k], gamma_event[:, k], damping) for k in range(len(m))])
     sigma = np.sqrt((gamma_event * r**2).sum(axis=0) / gamma_event.sum(axis=0) + sigma_min**2)
     return m, sigma, gamma.mean(axis=0)
 
@@ -32,7 +36,8 @@ def associate(picks, stations, velocity, n_start, min_picks=8, sigma_start=2.0, 
               start_depth=5.0, n_iter=200):
     """Group picks into earthquakes, from n_start candidates spread evenly in time: about one per second of picks.
 
-    Returns the events that keep at least min_picks picks, and the picks with their event_index (-1: false pick).
+    sigma_min is the picking error (s). Returns the events that keep at least min_picks picks, and the picks with
+    their event_index (-1: false pick).
     """
     t_obs, station, v = pick_arrays(picks, stations, velocity)
     duration = np.ptp(t_obs)
@@ -41,15 +46,17 @@ def associate(picks, stations, velocity, n_start, min_picks=8, sigma_start=2.0, 
     sigma = np.full(n_start, sigma_start)
     fraction = np.full(n_start + 1, 1 / (n_start + 1))
     for _ in range(n_iter):
-        r, G = zip(*[linearize(m_k, t_obs, station, v) for m_k in m])
-        r, G = np.stack(r, axis=1), np.stack(G, axis=1)      # (N, K), (N, K, 4)
+        r, G = linearize_events(m, t_obs, station, v)
         gamma = expectation(r, sigma, fraction, duration)
-        m, sigma, fraction = maximization(m, r, G, gamma, sigma_min, damping)
+        alive = gamma[:, :-1].sum(axis=0) > 1      # a candidate left with less than one pick is dropped
+        m, sigma, fraction = maximization(m[alive], r[:, alive], G[:, alive], gamma[:, np.r_[alive, True]],
+                                          sigma_min, damping)
 
-    label = gamma.argmax(axis=1)      # n_start: the false picks
-    keep = np.flatnonzero(np.bincount(label, minlength=n_start + 1)[:-1] >= min_picks)
+    r, _ = linearize_events(m, t_obs, station, v)
+    label = expectation(r, sigma, fraction, duration).argmax(axis=1)      # len(m): the false picks
+    keep = np.flatnonzero(np.bincount(label, minlength=len(m) + 1)[:-1] >= min_picks)
     keep = keep[np.argsort(m[keep, 3])]
-    event_index = np.full(n_start + 1, -1)
+    event_index = np.full(len(m) + 1, -1)
     event_index[keep] = np.arange(len(keep))
     events = pd.DataFrame(m[keep, :3], columns=["x_km", "y_km", "z_km"])
     events["time"] = picks.phase_time.min() + pd.to_timedelta(m[keep, 3], unit="s")

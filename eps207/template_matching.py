@@ -20,18 +20,21 @@ def match_template(template, data, shift, threshold=8.0, min_separation=100):
     """Scan data (C, N) with template (C, n), whose channel c starts shift[c] samples after the first one.
 
     Returns the detections: the sample where the first channel's match starts, the mean correlation there, and the
-    correlation traces (C, L), each advanced by its shift. The threshold is in median absolute deviations.
+    correlation traces (C, L), each advanced by its shift. The threshold is in median absolute deviations of the live
+    part of the record.
     """
     L = data.shape[1] - template.shape[1] - max(shift) + 1
     cc = np.stack([normalized_cross_correlation(template[c], data[c])[s : s + L] for c, s in enumerate(shift)])
     stack = cc.mean(axis=0)
-    mad = np.median(np.abs(stack - np.median(stack)))
+    live = stack[stack != 0]
+    mad = np.median(np.abs(live - np.median(live)))
     index, _ = find_peaks(stack, height=threshold * mad, distance=min_separation)
     return index, stack[index], cc
 
 
 def time_shift(cc, index, max_shift):
     """Arrival time of a detection on each channel (C,), in samples after index: the peak of a parabola through cc."""
+    assert max_shift <= index < cc.shape[1] - max_shift, "the detection is too close to an end of the record"
     window = cc[:, index - max_shift : index + max_shift + 1]
     k = window[:, 1:-1].argmax(axis=1) + 1
     left, peak, right = window[np.arange(len(cc)), [k - 1, k, k + 1]]

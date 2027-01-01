@@ -13,6 +13,7 @@ class Picker(nn.Sequential):
     """Waveforms (B, 3, T) -> scores (B, 3, T) of noise, P and S at every sample.
 
     Each layer looks three times farther than the last, so five layers of kernel 7 see 727 samples (7 s at 100 Hz).
+    PhaseNet is a U-Net instead: it shortens the record, then lengthens it again.
     """
 
     def __init__(self, channels=32, kernel=7, dilations=(1, 3, 9, 27, 81)):

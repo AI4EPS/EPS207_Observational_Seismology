@@ -46,6 +46,7 @@ def grid_search(azimuth, takeoff, polarity, step=5.0, bad_fraction=0.1):
     Returns the preferred (strike, dip, rake) and the acceptable set (M, 3). A mechanism is acceptable if it misses at
     most bad_fraction of the polarities, or as few as any mechanism does. The preferred one is nearest the set's mean.
     """
+    azimuth, takeoff, polarity = map(np.asarray, (azimuth, takeoff, polarity))
     mechanism = mechanism_grid(step)
     normal, slip = normal_and_slip(*mechanism.T)
     A = p_radiation(ray_direction(azimuth, takeoff), normal, slip)      # (N, M)
