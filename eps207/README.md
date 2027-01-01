@@ -1,0 +1,30 @@
+# The course algorithms, one short file each
+
+Each file is the core of one research code, written to be read. Its example plants a known answer, checks that the
+algorithm finds it, and draws the figure.
+
+| File | Algorithm | Research code |
+|---|---|---|
+| `magnitude.py` | least squares with error bars; maximum-likelihood *b*-value | SeismoStats |
+| `picking.py` | convolutional picker: network, training loop, peak picking | PhaseNet |
+| `association.py` | expectation-maximization, each cluster an earthquake | GaMMA |
+| `location.py` | Gauss-Newton with damping and Huber weights | ADLoc |
+| `template_matching.py` | normalized cross-correlation, detection, time shifts | CCTorch |
+| `relocation.py` | double difference | HyperDD |
+| `focal_mechanism.py` | grid search on first motions | SKHASH |
+| `tomography.py` | straight rays and automatic differentiation | ADTomo |
+
+Run an example from the top of the repository, with the packages in `requirements.txt`:
+
+    python -m examples.location      # writes examples/figures/location.png
+
+## Conventions
+
+- Units are s, km, km/s and degrees. x is east, y north and z down; `focal_mechanism.py` uses x north, y east, as its
+  field does.
+- Tables are data frames with the columns the research codes read: `stations` (`station_id`, `x_km`, `y_km`, `z_km`),
+  `picks` (`station_id`, `phase_type`, `phase_time`) and `events` (`event_index`, `x_km`, `y_km`, `z_km`, `time`).
+  GaMMA and HyperDD also need longitude and latitude.
+- The Earth is uniform: `velocity = {"P": 6.0, "S": 3.47}`. Layers and 3-D structure are left to the research codes.
+- One symbol means one thing in every file: `m` the unknowns, `G` the matrix of derivatives, `r` the residual (observed
+  minus predicted), `w` the weights, `sigma` the error of the data.
